@@ -1,8 +1,12 @@
 # Doom Hands: Gesture AR Effect
 
+![Doom Hands](assets/banner.svg)
+
 Hand-tracking AR in the browser. Open palms grow green portal sigils. Two hands in an L shape summon a Doctor Doom video panel that follows your fingers.
 
 No build step, no backend, no account.
+
+**Live demo:** <https://dr-doom-six.vercel.app> (allow camera access)
 
 ## Gestures
 
@@ -23,6 +27,10 @@ Webcam -> MediaPipe Hand Landmarker -> gesture rules -> One Euro smoothing -> We
 - Smoothed points drive the panel corners.
 - A homography maps the video onto the quad, so the picture keeps its shape.
 - The sigils and the panel border are drawn in 2D on top.
+
+![Portal sigil and Doom panel](assets/preview.png)
+
+*Both effects drawn by the app. No camera behind this shot.*
 
 Full product and technical notes: [Doctor Doom Hand-Gesture AR Effect PRD and TRD.md](Doctor%20Doom%20Hand-Gesture%20AR%20Effect%20PRD%20and%20TRD.md).
 

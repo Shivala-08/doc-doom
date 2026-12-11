@@ -47,7 +47,7 @@ function tickBand(ctx, radius, length, count, rotation, width, color) {
 // Palm sigil: a woven mandala, built from sacred-geometry rings.
 // It is baked once per colour into an offscreen canvas and drawn as one image
 // per frame, so two portals stay at 60 fps.
-const SIGIL = 480;
+const SIGIL = 720;
 const SIGIL_R = 200;
 const sigilCache = new Map();
 
