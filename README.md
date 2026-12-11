@@ -1,100 +1,112 @@
-# Doctor Doom hand-gesture AR effect
+# Doom Hands: Gesture AR Effect
 
-A browser effect that tracks both hands on a webcam.
-Open palms make glowing green portals. Two hands in an L shape make a frame, and the Doom video plays inside it.
-The details are in `Doctor Doom Hand-Gesture AR Effect PRD and TRD.md`.
+Hand-tracking AR in the browser. Open palms grow green portal sigils. Two hands in an L shape summon a Doctor Doom video panel that follows your fingers.
 
-## Run it
+No build step, no backend, no account.
+
+## Gestures
+
+| Gesture | How | Result |
+|---|---|---|
+| Palm portal | Open palm facing the camera | A glowing sigil on the hand |
+| Doom panel | Both hands in an L shape, thumbs and index fingers facing each other | The video panel between the hands |
+
+The panel is a four-corner quad. Move, tilt or turn your hands and the video warps with them.
+
+## How it works
+
+Webcam -> MediaPipe Hand Landmarker -> gesture rules -> One Euro smoothing -> WebGL video and canvas glow.
+
+- The camera fills the frame.
+- The hand model returns 21 points per hand.
+- The gesture rules turn points into palm or frame state, with a 180 ms hold before a gesture starts.
+- Smoothed points drive the panel corners.
+- A homography maps the video onto the quad, so the picture keeps its shape.
+- The sigils and the panel border are drawn in 2D on top.
+
+Full product and technical notes: [Doctor Doom Hand-Gesture AR Effect PRD and TRD.md](Doctor%20Doom%20Hand-Gesture%20AR%20Effect%20PRD%20and%20TRD.md).
+
+## Getting started
+
+Prerequisites:
+
+- Chrome or Edge with a webcam.
+- Python 3 for a local static server.
+- Internet at start. The hand model and the tracking runtime load from a CDN.
+
+Run it:
 
     python3 -m http.server 8123
     open http://localhost:8123
 
-The camera needs `localhost` or an HTTPS address, such as a Vercel deploy.
-The page also needs internet access: the hand model and the tracking runtime load from a CDN at start.
+Click **Start camera** and allow the camera. The first start takes a few seconds while the model downloads.
 
-## Use it
+The browser needs `localhost` or HTTPS to allow the camera. A static host such as Vercel works as is.
 
-1. Press **Start camera**. Allow the camera.
-2. Open a palm towards the camera. A portal appears on it.
-3. Raise both hands in an L shape (thumb and index out, other fingers curled). A panel appears between them.
-4. Move your hands to stretch, tilt and turn the panel.
-5. Press **Record** or **Screenshot** to save a file.
+Controls:
 
-**Settings:** mirror on or off, landmarks on or off, glow colour, and a different video file.
+- **Record** saves a WebM clip of the canvas. **Screenshot** saves a PNG.
+- **Settings** has mirror, landmarks, debug values, panel sound, glow colour and the video file.
 
-## How it works
+## Using your own video
 
-| File | Job |
-|---|---|
-| `js/config.js` | All thresholds, colours and paths. Start tuning here. |
-| `js/camera.js` | Camera capture and the Doom video element. |
-| `js/tracking.js` | MediaPipe Hand Landmarker, 21 points per hand. |
-| `js/gestures.js` | Open palm and L shape rules, the frame quad, and debounce. |
-| `js/smoothing.js` | One Euro filter, so points do not jitter. |
-| `js/panel-gl.js` | WebGL: camera as background, Doom video warped onto the hand quad. |
-| `js/fx.js` | 2D glow: portal sigils, panel border, vignette. |
-| `js/audio.js` | Summon sound, played when a portal opens. |
-| `js/recorder.js` | Record and screenshot of the final canvas. |
-| `js/app.js` | The main loop that ties these together. |
+Replace `assets/doom/doom_loop_720p.mp4`.
 
-The portal is a woven mandala: a bright rim with a band of hairlines and small glyphs, concentric rings,
-a twelve-point star lattice, octagon frames and a central pair of eyes.
-It is drawn once per colour into an offscreen canvas and drawn as one image each frame, so two portals stay at 60 fps.
-Size follows the palm; radius is set by `portal.sizeFactor` in `js/config.js`.
+- 2.5:1 crop, for example 1280x512. The panel maps the video to the hand frame with no letterbox, so a 16:9 file looks squeezed.
+- H.264 MP4. That plays most reliably in a browser.
+- Muted and loopy. A forward-then-reverse cut removes the jump at the loop point.
+- Keep the subject centred, because the panel crops hard at the edges.
+- 5 to 20 seconds is enough.
 
-The panel is a four-corner quad. A homography maps the video onto it in the vertex shader, so the picture keeps its shape when the hands tilt.
-The effects fade in over about 170 ms and fade out over about 125 ms.
-A gesture must hold for 180 ms to start and be lost for 150 ms to stop.
+`assets/doom/README.md` has the exact ffmpeg command used for the included clip.
 
-## The video asset
+Sound: `assets/audio/doom-summon.mp3` plays when the panel opens. Turn it off in Settings. Recordings have no audio, because the recorder captures the canvas only.
 
-`assets/doom/doom_loop_720p.mp4` is 2.5:1, 720p, muted, and loops without a jump.
-See `assets/doom/README.md` for how it was cut and how to make another.
+## Project structure
 
-## Tuning the gestures
+    index.html            page shell, import map
+    css/styles.css        theme, layout, components
+    js/app.js             main loop, wiring, controls
+    js/config.js          thresholds, colours, paths
+    js/camera.js          camera and video loading
+    js/tracking.js        MediaPipe hand landmarker
+    js/gestures.js        palm rule, L rule, quad, debounce
+    js/smoothing.js       One Euro filter
+    js/panel-gl.js        WebGL background and panel warp
+    js/fx.js              portal sigils, panel border, vignette
+    js/audio.js           summon sound
+    js/recorder.js        record and screenshot
+    assets/doom/          panel video and cut notes
+    assets/audio/         summon sound
+    assets/fonts/         Geist and Geist Mono
+    test/                 gesture tests, recorded hand landmarks
 
-The top-left box shows the values behind each rule:
+## Troubleshooting
 
-    Left  fingers 4 spread 0.99 idx 177deg thumb 172deg curl 0 L-angle 45deg  PALM -
+- **No hands detected.** Use one hand, in good light, about an arm's length from the camera. Keep the whole hand in frame.
+- **The portal flickers.** Turn on **Show debug values**. The box shows the numbers behind each rule. Limits are in `js/config.js`.
+- **The panel does not appear.** Both hands must be in the L shape at the same time, with at least 8% of the frame width between them.
+- **The camera does not start.** The page must run on `localhost` or HTTPS. Check the browser camera permission.
+- **The model fails to load.** The CDN is blocked. Check the network and reload.
+- **Black frame on another machine.** The browser may lack a usable WebGL context. Try current Chrome.
 
-- `fingers` must be 4 for a palm.
-- `spread` must beat 0.95 for a palm.
-- `idx` and `thumb` must be at least 140 and 118 for an L shape.
-- `curl` must be 2 or more for an L shape.
-- `L-angle` must be between 40 and 150 for an L shape.
-
-Turn the box off in Settings. Change the limits in `js/config.js` under `gestures`.
-
-## Sound
-
-`assets/audio/doom-summon.mp3` plays once when the Doom panel opens, that is, when both hands are in the L shape.
-The clip is 7.7 seconds, so a second summon within 0.8 seconds is skipped.
-Browsers block audio until the user clicks, so the Start camera click unlocks it.
-Turn it off with **Panel sound** in Settings.
-The recording captures the canvas only, so the saved clip has no sound.
-
-## Look
-
-The page uses one dark theme and one accent green. Type is Geist and Geist Mono, served from `assets/fonts`.
-Radii are fixed: panels 16 px, controls 10 px, inputs 8 px, pills fully round.
-Animations stop under `prefers-reduced-motion`.
-
-## Checks
+Tests:
 
     node test/gestures.test.mjs
     node test/real-hands.test.mjs
 
-The first tests the palm rule, the L rule, the quad corners and the debounce.
-The second uses landmarks recorded from real hand photos: two L hands, one open palm.
-Neither uses a camera.
+## Privacy
 
-## Known limits
+The camera runs in the page. Frames never leave the device. There is no server, no storage and no analytics.
 
-- Hand tracking needs fair light. A busy background or a dark room lowers accuracy.
-- The first start takes a few seconds while the model downloads.
-- Firefox records WebM only. Chrome and Edge record WebM too; both play fine on social sites after upload.
-- The portal and the panel are looking good on a test canvas, but the live camera path has only been checked without hands. Test both gestures on a real webcam and tune `js/config.js` if a pose does not trigger.
+## Disclaimer
 
-## Copyright
+Fan-made, educational demo. Doctor Doom and related marks belong to Marvel and Disney. This project is not affiliated with them.
 
-The Doom footage belongs to Marvel and Disney. Use it for personal demos only.
+This repo does include Marvel-derived media: a short cropped clip from a public trailer (`assets/doom/doom_loop_720p.mp4`) and a voice clip (`assets/audio/doom-summon.mp3`). Both are here to make the demo work. Replace or remove them before any public or commercial use.
+
+## Credits and license
+
+- Hand tracking: [MediaPipe Hand Landmarker](https://ai.google.dev/edge/mediapipe/solutions/vision/hand_landmarker) by Google.
+- Type: Geist and Geist Mono by Vercel, SIL Open Font License 1.1.
+- Code: MIT. See [LICENSE](LICENSE).
